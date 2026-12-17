@@ -1,0 +1,44 @@
+===================================================================
+               GOLDSENSE AI - STARTUP & PROJECT GUIDE
+===================================================================
+
+-------------------------------------------------------------------
+1. FIRST-TIME SETUP (AFTER UNZIPPING / FRESH CLONE)
+-------------------------------------------------------------------
+# Backend Setup:
+cd backend
+npm install
+
+# Frontend Setup:
+cd ../frontend
+npm install
+
+# Python Virtual Environment Setup (From Root Directory):
+cd ..
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install pandas numpy scikit-learn yfinance matplotlib flask xgboost torch
+
+
+-------------------------------------------------------------------
+2. HOW TO RUN THE APPLICATION
+-------------------------------------------------------------------
+Terminal 1 (Backend Service):
+  cd backend
+  npm run start
+
+Terminal 2 (Frontend Interface):
+  cd frontend
+  npm run dev
+
+
+-------------------------------------------------------------------
+3. HOW TO ZIP PROJECT FOR SUBMISSION / SHARING
+-------------------------------------------------------------------
+Run this single command in the project root terminal to create a 
+clean, lightweight (~5 MB) zip archive excluding heavy dependencies 
+(node_modules, .venv, dist, etc.):
+
+  tar -a -cf PBL_Final_Clean.zip --exclude=".venv" --exclude="node_modules" --exclude="dist" --exclude=".git" --exclude="tmp" .
+
+===================================================================
