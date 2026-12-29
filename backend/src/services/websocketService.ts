@@ -9,7 +9,7 @@ let priceInterval: NodeJS.Timeout | null = null;
 export function initializeWebSocket(httpServer: HttpServer): SocketIOServer {
   io = new SocketIOServer(httpServer, {
     cors: {
-      origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+      origin: process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? true : 'http://localhost:5173'),
       methods: ['GET', 'POST'],
     },
   });

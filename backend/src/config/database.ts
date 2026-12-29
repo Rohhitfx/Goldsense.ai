@@ -3,13 +3,15 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const DB_NAME = process.env.DB_NAME || 'goldsense_pro';
-const DB_USER = process.env.DB_USER || 'root';
-const DB_PASS = process.env.DB_PASSWORD || 'Hitansh2005@';
-const DB_HOST = process.env.DB_HOST || 'localhost';
+const DB_NAME = process.env.DB_NAME || process.env.MYSQLDATABASE || 'goldsense_pro';
+const DB_USER = process.env.DB_USER || process.env.MYSQLUSER || 'root';
+const DB_PASS = process.env.DB_PASSWORD || process.env.MYSQLPASSWORD || 'Hitansh2005@';
+const DB_HOST = process.env.DB_HOST || process.env.MYSQLHOST || 'localhost';
+const DB_PORT = parseInt(process.env.DB_PORT || process.env.MYSQLPORT || '3306', 10);
 
 export const sequelize = new Sequelize(DB_NAME, DB_USER, DB_PASS, {
   host: DB_HOST,
+  port: DB_PORT,
   dialect: 'mysql',
   logging: false,
   pool: { max: 10, min: 0, acquire: 30000, idle: 10000 },
@@ -18,13 +20,18 @@ export const sequelize = new Sequelize(DB_NAME, DB_USER, DB_PASS, {
 export async function initializeDatabase(): Promise<void> {
   try {
     // Connect without DB to create it if it doesn't exist
-    const tempSeq = new Sequelize('', DB_USER, DB_PASS, {
-      host: DB_HOST,
-      dialect: 'mysql',
-      logging: false,
-    });
-    await tempSeq.query(`CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\`;`);
-    await tempSeq.close();
+    try {
+      const tempSeq = new Sequelize('', DB_USER, DB_PASS, {
+        host: DB_HOST,
+        port: DB_PORT,
+        dialect: 'mysql',
+        logging: false,
+      });
+      await tempSeq.query(`CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\`;`);
+      await tempSeq.close();
+    } catch (createErr: any) {
+      console.warn('⚠️  Skipping CREATE DATABASE check:', createErr.message);
+    }
 
     // Now connect to the actual DB
     await sequelize.authenticate();

@@ -2,6 +2,9 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { createServer } from 'http';
 import { initializeDatabase } from './src/config/database.js';
 import { loadHistoricalData } from './src/services/marketService.js';
@@ -14,13 +17,24 @@ import tradeRoutes from './src/routes/tradeRoutes.js';
 
 dotenv.config();
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const frontendDistPath = path.join(__dirname, '..', 'frontend', 'dist');
+
 const app = express();
-const PORT = parseInt(process.env.PORT || '3000');
+const PORT = parseInt(process.env.PORT || '3000', 10);
 const httpServer = createServer(app);
 
 // ── Middleware ──
-app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173', credentials: true }));
+const allowedOrigin =
+  process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? true : 'http://localhost:5173');
+app.use(cors({ origin: allowedOrigin, credentials: true }));
 app.use(express.json());
+
+// ── Health Check ──
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok', service: 'goldsense-ai' });
+});
 
 // ── API Routes ──
 app.use('/api/market', marketRoutes);
@@ -61,6 +75,17 @@ app.get('/latest-prediction', (_req, res) => {
   });
 });
 
+// ── Serve Built Frontend (Production Single-Service) ──
+if (fs.existsSync(frontendDistPath)) {
+  app.use(express.static(frontendDistPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/') || req.path.startsWith('/socket.io')) {
+      return next();
+    }
+    res.sendFile(path.join(frontendDistPath, 'index.html'));
+  });
+}
+
 // ── Error handler ──
 app.use(errorHandler);
 
@@ -81,8 +106,8 @@ async function startServer() {
   initializeWebSocket(httpServer);
 
   // 5. Start HTTP server
-  httpServer.listen(PORT, () => {
-    console.log(`✅ Server running at http://localhost:${PORT}`);
+  httpServer.listen(PORT, '0.0.0.0', () => {
+    console.log(`✅ Server running at http://0.0.0.0:${PORT}`);
     console.log(`🔌 WebSocket active on same port`);
     console.log(`📊 API: /api/market, /api/predictions, /api/trades`);
   });
